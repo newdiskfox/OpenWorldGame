@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -68,6 +67,7 @@ h1 em{font-style:normal;color:var(--lime);text-shadow:0 0 30px #c9ff4a32}
 .current-link-title{margin-bottom:7px;color:#b8aaff;font-size:9px;font-weight:950;letter-spacing:1.2px}
 .current-link-value{overflow-wrap:anywhere;color:#dce6ff;font-size:11px;line-height:1.5;user-select:text}
 .copy-link{margin-top:9px;padding:7px 10px;border:1px solid #8e7bdf66;border-radius:6px;background:#22264a;color:#e8e3ff;font-size:9px;font-weight:900;cursor:pointer}
+
 .foot{text-align:center;margin:23px 0 0;color:#535d78;font-size:9px;font-weight:800;letter-spacing:2px}
 @media(max-width:600px){.page{width:min(100% - 20px,1060px);padding-top:12px}.hero{padding:15px 4px 20px}.ad{min-height:0;padding:22px 14px 27px}.arena{border-radius:20px}.ad{border-radius:19px}.reward-icon{width:70px;height:70px;font-size:35px;margin:17px auto 13px}.bottom-strip{padding:0 3px;font-size:9px}.admin-actions{display:grid;grid-template-columns:1fr}.admin-actions button{min-width:0}.nav{padding-bottom:14px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
@@ -167,12 +167,15 @@ h1 em{font-style:normal;color:var(--lime);text-shadow:0 0 30px #c9ff4a32}
       $("continueBtn").disabled=false;
       $("continueBtn").innerHTML='PLAYING GAME <span class="arrow">↗</span>';
       say("Your reward is ready.");
+      // aikahne comment kore diyeci Auto Redirect Off
 
-      // Auto Redirect Off
       // window.location.replace(offerUrl);
 
-      // Auto Click Off: user manually clicks the button.
+      $("continueBtn").click();
 
+
+
+      
     }catch(e){
       const empty=/no available|no offers|empty|not found/i.test(e.message);
       $("offerTitle").innerHTML=empty?"NO DROPS <span class='accent'>AVAILABLE</span>":"REWARD <span class='accent'>UNAVAILABLE</span>";
@@ -183,13 +186,24 @@ h1 em{font-style:normal;color:var(--lime);text-shadow:0 0 30px #c9ff4a32}
   }
   
 // ======================================
-// 🎮 PLAYING GAME BUTTON
-// User manually clicks. No automatic click.
-// Offer URL নতুন Tab-এ খুলবে.
+// 🎮 PLAYING GAME BUTTON CLICK say("Your reward is ready."); oikhan theke remove koro 
+// Offer URL নতুন Tab-এ খুলবে Auto Redirect Off khulte hole aita coomment kore oita window.location.replace(offerUrl); ON koro  R aita OFF koiro $("continueBtn").click();
+
 // ======================================
 $("continueBtn").addEventListener("click",()=>{
-    if(offerUrl)window.open(offerUrl,"_blank","noopener,noreferrer");
+    if (!offerUrl) return;
+
+    const a = document.createElement("a");
+    a.href = offerUrl;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
 });
+  
+
+
   
   async function stats(){
     const d=await request("/admin/status",{headers:{Authorization:"Bearer "+adminKey}});
