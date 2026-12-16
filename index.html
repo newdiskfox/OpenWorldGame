@@ -128,13 +128,10 @@ h1 em{font-style:normal;color:var(--lime);text-shadow:0 0 30px #c9ff4a32}
   </section>
   <footer class="foot">GAMEZONE · POWERED FOR PLAYERS</footer>
 </div>
-
 <script>
-(()=>{
+(()=> {
   "use strict";
-
   const API="https://openworldgame-api.golpomayakonna92.workers.dev";
-
   const titles=[
     "UNLOCK A <span class='accent'>BONUS DROP</span>",
     "DISCOVER A <span class='accent'>MEGA REWARD</span>",
@@ -144,295 +141,108 @@ h1 em{font-style:normal;color:var(--lime);text-shadow:0 0 30px #c9ff4a32}
     "THE <span class='accent'>REWARD ZONE</span> IS LIVE",
     "DON'T MISS THIS <span class='accent'>FEATURE</span>"
   ];
-
   const $=id=>document.getElementById(id);
-
   let offerUrl="",adminKey="",busy=false;
-
-  const say=(s,bad=false)=>{
-    $("message").textContent=s;
-    $("message").style.color=bad?"#ff9d9d":"#8e9ab9";
-  };
-
+  const say=(s,bad=false)=>{$("message").textContent=s;$("message").style.color=bad?"#ff9d9d":"#8e9ab9"};
   async function request(path,options={}){
     const r=await fetch(API+path,options);
     const d=await r.json().catch(()=>({}));
-
-    if(!r.ok||d.success===false)
-      throw Error(d.message||d.error||("Request failed: "+r.status));
-
+    if(!r.ok||d.success===false)throw Error(d.message||d.error||("Request failed: "+r.status));
     return d;
   }
-
-  // Load the destination, but DO NOT auto-click the button.
   async function assign(){
-
     if(busy||offerUrl)return;
-
-    busy=true;
-    say("Loading your game reward…");
-
+    busy=true;say("Loading your game reward…");
     try{
-
-      // Reuse the URL saved in this tab session.
+      // One allocation per tab session. A reload reuses the same allocation.
       const old=sessionStorage.getItem("gamezone_offer");
-
-      if(old){
-        offerUrl=old;
-      }else{
-
+      if(old)offerUrl=old;
+      else{
         const d=await request("/api/offer");
-
         offerUrl=d.url||d.offer||"";
-
-        if(!offerUrl)
-          throw Error("No game reward was returned.");
-
+        if(!offerUrl)throw Error("No game reward was returned.");
         sessionStorage.setItem("gamezone_offer",offerUrl);
-
-        if(d.title)
-          $("offerTitle").textContent=d.title;
+        if(d.title)$("offerTitle").textContent=d.title;
       }
-
-      // Enable the button after URL is ready.
       $("continueBtn").disabled=false;
+      $("continueBtn").innerHTML='PLAYING GAME <span class="arrow">↗</span>';
+      say("Your reward is ready.");
 
-      $("continueBtn").innerHTML=
-        'PLAYING GAME <span class="arrow">↗</span>';
+      // Auto Redirect Off
+      // window.location.replace(offerUrl);
 
-      say("Your reward is ready. Click the button to continue.");
-
-      // IMPORTANT:
-      // No automatic button click here.
-      // User must manually click PLAYING GAME.
+      // Auto Click Off: user manually clicks the button.
 
     }catch(e){
-
       const empty=/no available|no offers|empty|not found/i.test(e.message);
-
-      $("offerTitle").innerHTML=empty
-        ?"NO DROPS <span class='accent'>AVAILABLE</span>"
-        :"REWARD <span class='accent'>UNAVAILABLE</span>";
-
-      $("offerCopy").textContent=empty
-        ?"New rewards will appear here soon."
-        :"We couldn't load your reward right now. Please try again shortly.";
-
+      $("offerTitle").innerHTML=empty?"NO DROPS <span class='accent'>AVAILABLE</span>":"REWARD <span class='accent'>UNAVAILABLE</span>";
+      $("offerCopy").textContent=empty?"New rewards will appear here soon.":"We couldn't load your reward right now. Please try again shortly.";
       $("continueBtn").disabled=true;
-
-      say(e.message,true);
-
-    }finally{
-      busy=false;
-    }
+      say(e.message, true);
+    }finally{busy=false}
   }
-
-  // Manual button click: open URL using an Anchor element.
-  $("continueBtn").addEventListener("click",()=>{
-
-    if(!offerUrl)return;
-
-    const a=document.createElement("a");
-
-    a.href=offerUrl;
-    a.target="_blank";
-    a.rel="noopener noreferrer";
-
-    document.body.appendChild(a);
-
-    a.click();
-
-    a.remove();
-
-  });
-
-
+  
+// ======================================
+// 🎮 PLAYING GAME BUTTON
+// User manually clicks. No automatic click.
+// Offer URL নতুন Tab-এ খুলবে.
+// ======================================
+$("continueBtn").addEventListener("click",()=>{
+    if(offerUrl)window.open(offerUrl,"_blank","noopener,noreferrer");
+});
+  
   async function stats(){
-
-    const d=await request("/admin/status",{
-      headers:{Authorization:"Bearer "+adminKey}
-    });
-
+    const d=await request("/admin/status",{headers:{Authorization:"Bearer "+adminKey}});
     $("total").textContent=d.total??0;
     $("available").textContent=d.available??0;
     $("claimed").textContent=d.used??d.claimed??0;
-
     $("stats").style.display="grid";
     $("currentLinkBox").style.display="block";
-
-    $("currentLink").textContent=
-      offerUrl || "No destination has been assigned in this browser tab.";
-
+    $("currentLink").textContent=offerUrl || "No destination has been assigned in this browser tab.";
     $("copyLinkBtn").disabled=!offerUrl;
   }
-
-
   $("adminIcon").addEventListener("click",async()=>{
-
     if(adminKey){
-
-      if(confirm("Lock the admin panel?")){
-        adminKey="";
-        $("adminPanel").style.display="none";
-        $("stats").style.display="none";
-        say("Admin panel locked.");
-      }
-
+      if(confirm("Lock the admin panel?")){adminKey="";$("adminPanel").style.display="none";$("stats").style.display="none";say("Admin panel locked.");}
       return;
     }
-
     const key=prompt("Enter ADMIN_KEY:");
-
     if(!key)return;
-
-    adminKey=key;
-
-    say("Verifying admin access…");
-
-    try{
-
-      await stats();
-
-      $("adminPanel").style.display="block";
-
-      say("Admin access verified.");
-
-    }catch{
-
-      adminKey="";
-
-      say("Admin access denied. Check your key.",true);
-    }
+    adminKey=key;say("Verifying admin access…");
+    try{await stats();$("adminPanel").style.display="block";say("Admin access verified.");}
+    catch{adminKey="";say("Admin access denied. Check your key.",true);}
   });
-
-
   $("copyLinkBtn").addEventListener("click",async()=>{
-
     if(!offerUrl)return;
-
-    try{
-
-      await navigator.clipboard.writeText(offerUrl);
-
-      say("Destination copied.");
-
-    }catch{
-
-      say("Copy is unavailable in this browser.",true);
-    }
+    try{await navigator.clipboard.writeText(offerUrl);say("Destination copied.");}
+    catch{say("Copy is unavailable in this browser.",true);}
   });
-
-
   $("importBtn").addEventListener("click",async()=>{
-
     if(!adminKey)return;
-
-    if(!confirm("Import the latest addLink.txt and RestoreLink.txt from GitHub into the database?"))
-      return;
-
-    const btn=$("importBtn");
-
-    btn.disabled=true;
-
-    say("Importing links from GitHub…");
-
+    if(!confirm("Import the latest addLink.txt and RestoreLink.txt from GitHub into the database?"))return;
+    const btn=$("importBtn");btn.disabled=true;say("Importing links from GitHub…");
     try{
-
-      const d=await request("/admin/import",{
-        method:"POST",
-        headers:{
-          Authorization:"Bearer "+adminKey,
-          "Content-Type":"application/json"
-        },
-        body:"{}"
-      });
-
+      const d=await request("/admin/import",{method:"POST",headers:{Authorization:"Bearer "+adminKey,"Content-Type":"application/json"},body:"{}"});
       await stats();
-
       const added=d.inserted_available??d.inserted??d.available_received??"";
-
-      say(
-        (d.message||"Import completed successfully.")+
-        (added!==""?" Added/received: "+added:"")
-      );
-
-    }catch(e){
-
-      say("Import failed: "+e.message,true);
-
-    }finally{
-
-      btn.disabled=false;
-    }
+      say((d.message||"Import completed successfully.")+(added!==""?" Added/received: "+added:""));
+    }catch(e){say("Import failed: "+e.message,true)}
+    finally{btn.disabled=false}
   });
-
-
-  $("statusBtn").addEventListener("click",async()=>{
-
-    try{
-      await stats();
-      say("Status updated.");
-    }catch(e){
-      say(e.message,true);
-    }
-
-  });
-
-
-  $("refreshBtn").addEventListener("click",async()=>{
-
-    try{
-      await stats();
-      say("Dashboard refreshed.");
-    }catch(e){
-      say(e.message,true);
-    }
-
-  });
-
-
+  $("statusBtn").addEventListener("click",async()=>{try{await stats();say("Status updated.");}catch(e){say(e.message,true)}});
+  $("refreshBtn").addEventListener("click",async()=>{try{await stats();say("Dashboard refreshed.");}catch(e){say(e.message,true)}});
   $("restoreBtn").addEventListener("click",async()=>{
-
     if(!adminKey)return;
-
     if(!confirm("Restore all claimed rewards?"))return;
-
-    $("restoreBtn").disabled=true;
-
-    say("Restoring rewards…");
-
-    try{
-
-      const d=await request("/admin/restore",{
-        method:"POST",
-        headers:{
-          Authorization:"Bearer "+adminKey,
-          "Content-Type":"application/json"
-        },
-        body:"{}"
-      });
-
-      await stats();
-
-      say(d.message||"Restore completed.");
-
-    }catch(e){
-
-      say(e.message,true);
-
-    }finally{
-
-      $("restoreBtn").disabled=false;
-    }
+    $("restoreBtn").disabled=true;say("Restoring rewards…");
+    try{const d=await request("/admin/restore",{method:"POST",headers:{Authorization:"Bearer "+adminKey,"Content-Type":"application/json"},body:"{}"});await stats();say(d.message||"Restore completed.");}
+    catch(e){say(e.message,true)}
+    finally{$("restoreBtn").disabled=false}
   });
-
-
-  // Load URL automatically, but never click the button automatically.
-  if("requestIdleCallback" in window)
-    requestIdleCallback(assign,{timeout:120});
-  else
-    setTimeout(assign,0);
-
+  // No libraries, remote fonts, images or blocking assets: the page paints immediately.
+  // The offer request starts automatically after the lightweight page has rendered.
+  if("requestIdleCallback" in window) requestIdleCallback(assign,{timeout:120});
+  else setTimeout(assign,0);
 })();
 </script>
 </body>
